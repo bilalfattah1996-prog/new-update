@@ -224,6 +224,8 @@ export default function AudioPlayer() {
             <X size={20} />
           </button>
         </div>
+        </div>
+        </div>
       )}
     </>
   )
