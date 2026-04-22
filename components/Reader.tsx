@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
-import { Menu, Settings2, Play, Pause, Bookmark, Share2, BookOpen, ArrowLeft, X, Book } from 'lucide-react'
+import { Menu, Settings2, Play, Pause, Bookmark, Share2, BookOpen, ArrowLeft, X, Book, Image as ImageIcon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import PosterGenerator from './PosterGenerator'
+import { useProgressStore } from '@/store/useProgressStore'
 
 interface Ayah {
   number: number
@@ -38,8 +40,13 @@ export default function Reader() {
     selectedTafseerEdition,
     setSettingsOpen,
     fontSize,
-    showTranslations
+    showTranslations,
+    autoplayOnScroll,
+    playUrduAudio,
+    isPlaying
   } = useAppStore()
+  
+  const { incrementAyahsRead } = useProgressStore()
   
   const [ayahs, setAyahs] = useState<Ayah[]>([])
   const [loading, setLoading] = useState(true)
@@ -54,15 +61,45 @@ export default function Reader() {
   const [fetchingDetails, setFetchingDetails] = useState(false)
   const [currentAyahForPanel, setCurrentAyahForPanel] = useState<number | null>(null)
   const [asbabAlNuzul, setAsbabAlNuzul] = useState<string | null>(null)
+  const [asbabAlNuzulUrdu, setAsbabAlNuzulUrdu] = useState<string | null>(null)
   const [repeatCount, setRepeatCount] = useState(1)
   const [isHifzMode, setIsHifzMode] = useState(false)
   const [activeTab, setActiveTab] = useState<'study' | 'history' | 'tafseer'>('study')
+  const [historyLang, setHistoryLang] = useState<'en' | 'ur'>('en')
+  
+  const [posterData, setPosterData] = useState<{isOpen: boolean, ayah: string, translation: string, ref: string}>({
+    isOpen: false, ayah: '', translation: '', ref: ''
+  })
+
+  // Intersection Observer for auto-play
+  useEffect(() => {
+    if (!autoplayOnScroll || !ayahs.length) return
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const ayahNum = parseInt(entry.target.getAttribute('data-global-number') || '0')
+          if (ayahNum && ayahNum !== activeAyah) {
+             handlePlayAyah(ayahNum)
+          }
+        }
+      })
+    }, { threshold: 0.5, rootMargin: '-10% 0px -40% 0px' })
+
+    const elements = document.querySelectorAll('.ayah-container')
+    elements.forEach(el => observer.observe(el))
+
+    return () => observer.disconnect()
+  }, [autoplayOnScroll, ayahs, activeAyah])
 
   const handlePlayAyah = (ayahNumber: number) => {
+    // Determine the active surah and ayah for URL
     const audioUrl = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayahNumber}.mp3`
     setActiveAyah(ayahNumber)
     setCurrentAudioUrl(audioUrl)
     setIsPlaying(true)
+    incrementAyahsRead(1)
+
     
     // Play directly synchronously to bypass iOS Safari restrictions
     const audioEl = document.getElementById('quran-audio') as HTMLAudioElement;
@@ -91,6 +128,16 @@ export default function Reader() {
       } else {
         setAsbabAlNuzul("No specific occasion of revelation recorded for this Ayah.")
       }
+
+      // Fetch Urdu Context (using Tafseer Ibn Kathir)
+      const asbabUrduResponse = await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/ur-tafseer-ibn-e-kaseer/${surah}/${ayah}.json`)
+      if (asbabUrduResponse.ok) {
+        const asbabUrduData = await asbabUrduResponse.json()
+        setAsbabAlNuzulUrdu(asbabUrduData.text || "اس آیت کے لیے کوئی مخصوص تفصیل درج نہیں ہے۔")
+      } else {
+        setAsbabAlNuzulUrdu("اس آیت کے لیے کوئی مخصوص تفصیل درج نہیں ہے۔")
+      }
+
 
       // Fetch Ayah Tafseer
       const tafseerResponse = await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${useAppStore.getState().selectedTafseerEdition}/${surah}/${ayah}.json`)
@@ -295,19 +342,37 @@ export default function Reader() {
                   >
                     <BookOpen size={16} />
                   </button>
+                  <button 
+                    onClick={() => setPosterData({ isOpen: true, ayah: ayah.arabic, translation: ayah.english, ref: `${surahInfo?.englishName} • ${ayah.number}` })}
+                    className="p-2 hover:bg-[var(--highlight-bg)] hover:text-[var(--accent)] rounded-lg transition-colors" 
+                    title="Create Poster"
+                  >
+                    <ImageIcon size={16} />
+                  </button>
                   <button className="p-2 hover:bg-[var(--highlight-bg)] hover:text-[var(--accent)] rounded-lg transition-colors" title="Share">
                     <Share2 size={16} />
                   </button>
                 </div>
 
-                <div className={`glass-panel p-6 md:p-8 rounded-2xl transition-all duration-500 ${
-                  activeAyah === ayah.globalNumber 
-                    ? 'border-[var(--accent)] bg-[var(--accent)]/5 shadow-[0_0_30px_rgba(16,185,129,0.1)]' 
-                    : 'hover:border-[var(--highlight-border)]'
-                }`}>
+                <div 
+                  className={`glass-panel p-6 md:p-8 rounded-2xl transition-all duration-500 ayah-container relative overflow-hidden ${
+                    activeAyah === ayah.globalNumber 
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/5 shadow-[0_0_30px_rgba(16,185,129,0.1)]' 
+                      : 'hover:border-[var(--highlight-border)]'
+                  }`}
+                  data-global-number={ayah.globalNumber}
+                >
                   <div className="flex justify-between items-start mb-8 gap-6">
-                    <div className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-[var(--highlight-bg)] text-[var(--accent)] font-semibold border border-[var(--highlight-border)]">
-                      {ayah.number}
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <div className="w-10 h-10 flex items-center justify-center rounded-full bg-[var(--highlight-bg)] text-[var(--accent)] font-semibold border border-[var(--highlight-border)]">
+                        {ayah.number}
+                      </div>
+                      <button 
+                        onClick={() => activeAyah === ayah.globalNumber && isPlaying ? setIsPlaying(false) : handlePlayAyah(ayah.globalNumber)}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all ${activeAyah === ayah.globalNumber && isPlaying ? 'bg-[var(--accent)] border-[var(--accent)] text-white animate-pulse shadow-[0_0_15px_rgba(16,185,129,0.4)]' : 'bg-[var(--background)] border-[var(--panel-border)] text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent)]'}`}
+                      >
+                        {activeAyah === ayah.globalNumber && isPlaying ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
+                      </button>
                     </div>
                     <div 
                       className="ar-text leading-relaxed"
@@ -346,12 +411,35 @@ export default function Reader() {
                       </div>
                     </div>
                   )}
+
+                  {/* Inline Active Progress Bar (simulated) */}
+                  {activeAyah === ayah.globalNumber && isPlaying && (
+                    <motion.div 
+                      layoutId="inlineAudioProgress"
+                      className="absolute bottom-0 left-8 right-8 h-0.5 bg-[var(--highlight-bg)] rounded-t-full overflow-hidden"
+                    >
+                      <motion.div 
+                        initial={{ width: 0 }}
+                        animate={{ width: '100%' }}
+                        transition={{ duration: 15, ease: "linear" }}
+                        className="h-full bg-[var(--accent)]"
+                      />
+                    </motion.div>
+                  )}
                 </div>
               </motion.div>
             ))
           )}
         </div>
       </main>
+
+      <PosterGenerator 
+        isOpen={posterData.isOpen}
+        onClose={() => setPosterData(prev => ({ ...prev, isOpen: false }))}
+        ayahText={posterData.ayah}
+        translationText={posterData.translation}
+        reference={posterData.ref}
+      />
 
       {/* Ayah Study Hub - Tabbed Interface */}
       <AnimatePresence>
@@ -487,20 +575,40 @@ export default function Reader() {
                   animate={{ opacity: 1, y: 0 }}
                   className="space-y-4"
                 >
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                      <BookOpen size={16} />
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                        <BookOpen size={16} />
+                      </div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider">Occasion of Revelation</h4>
                     </div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider">Occasion of Revelation</h4>
+                    <div className="flex bg-[var(--background)] p-0.5 rounded-lg border border-[var(--panel-border)]">
+                      <button 
+                        onClick={() => setHistoryLang('en')}
+                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition-colors ${historyLang === 'en' ? 'bg-[var(--accent)] text-white shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                      >
+                        EN
+                      </button>
+                      <button 
+                        onClick={() => setHistoryLang('ur')}
+                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition-colors ${historyLang === 'ur' ? 'bg-[var(--accent)] text-white shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                      >
+                        UR
+                      </button>
+                    </div>
                   </div>
-                  <div className="text-sm leading-[1.8] text-[var(--foreground)] opacity-80 text-left whitespace-pre-wrap font-light p-1">
+                  <div className={`text-sm leading-[1.8] text-[var(--foreground)] opacity-80 whitespace-pre-wrap font-light p-1 ${historyLang === 'ur' ? 'ur-text text-right text-base' : 'text-left'}`}>
                     {fetchingDetails ? (
                       <div className="space-y-3 animate-pulse">
                         <div className="h-3 bg-[var(--highlight-bg)] rounded w-full" />
                         <div className="h-3 bg-[var(--highlight-bg)] rounded w-5/6" />
                         <div className="h-3 bg-[var(--highlight-bg)] rounded w-4/5" />
                       </div>
-                    ) : asbabAlNuzul}
+                    ) : historyLang === 'en' ? (
+                      asbabAlNuzul
+                    ) : (
+                      asbabAlNuzulUrdu ? <div dangerouslySetInnerHTML={{ __html: asbabAlNuzulUrdu }} /> : null
+                    )}
                   </div>
                 </motion.div>
               )}

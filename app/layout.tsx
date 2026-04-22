@@ -5,6 +5,7 @@ import ThemeProvider from "@/components/ThemeProvider";
 import AudioPlayer from "@/components/AudioPlayer";
 import TafseerModal from "@/components/TafseerModal";
 import SettingsModal from "@/components/SettingsModal";
+import GlobalModals from "@/components/GlobalModals";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -31,6 +32,7 @@ export default function RootLayout({
           <AudioPlayer />
           <TafseerModal />
           <SettingsModal />
+          <GlobalModals />
         </ThemeProvider>
       </body>
     </html>

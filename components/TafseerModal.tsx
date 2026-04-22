@@ -173,10 +173,28 @@ export default function TafseerModal() {
             {/* Footer Actions */}
             <div className="p-4 border-t border-[var(--panel-border)] flex items-center justify-between bg-[var(--panel-bg)]">
               <div className="flex items-center gap-2">
-                 <button className="p-2 rounded-lg hover:bg-[var(--highlight-bg)] text-[var(--text-muted)] transition-colors" title="Copy">
+                 <button 
+                   onClick={() => {
+                     const text = `Surah ${activeSurah}, Ayah ${tafseerAyah} - ${activeEdition.name}\n\n${content ? content.replace(/<[^>]*>?/gm, '') : ''}`;
+                     navigator.clipboard.writeText(text);
+                     alert('Copied to clipboard!');
+                   }}
+                   className="p-2 rounded-lg hover:bg-[var(--highlight-bg)] text-[var(--text-muted)] transition-colors" title="Copy"
+                 >
                    <Copy size={18} />
                  </button>
-                 <button className="p-2 rounded-lg hover:bg-[var(--highlight-bg)] text-[var(--text-muted)] transition-colors" title="Share">
+                 <button 
+                   onClick={() => {
+                     const text = `Surah ${activeSurah}, Ayah ${tafseerAyah} - ${activeEdition.name}\n\n${content ? content.replace(/<[^>]*>?/gm, '') : ''}`;
+                     if (navigator.share) {
+                       navigator.share({ title: 'Quranic Wisdom', text }).catch(() => {});
+                     } else {
+                       navigator.clipboard.writeText(text);
+                       alert('Copied to clipboard!');
+                     }
+                   }}
+                   className="p-2 rounded-lg hover:bg-[var(--highlight-bg)] text-[var(--text-muted)] transition-colors" title="Share"
+                 >
                    <Share2 size={18} />
                  </button>
               </div>

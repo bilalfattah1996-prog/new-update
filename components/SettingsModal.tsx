@@ -3,7 +3,7 @@
 import React from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Type, Languages, Music, Eye, EyeOff } from 'lucide-react'
+import { X, Type, Languages, Music, Eye, EyeOff, Play } from 'lucide-react'
 
 export default function SettingsModal() {
   const { 
@@ -14,7 +14,11 @@ export default function SettingsModal() {
     showTranslations, 
     setShowTranslations,
     theme,
-    setTheme
+    setTheme,
+    autoplayOnScroll,
+    setAutoplayOnScroll,
+    playUrduAudio,
+    setPlayUrduAudio
   } = useAppStore()
 
   if (!isSettingsOpen) return null
@@ -112,6 +116,50 @@ export default function SettingsModal() {
               >
                 <motion.div 
                   animate={{ x: showTranslations ? 26 : 4 }}
+                  className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-md"
+                />
+              </button>
+            </div>
+
+            {/* Auto-Play Toggle */}
+            <div className="flex items-center justify-between p-4 bg-[var(--highlight-bg)] rounded-3xl border border-[var(--panel-border)]">
+              <div className="flex items-center gap-3">
+                <div className="text-[var(--accent)]">
+                  <Play size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold">Auto-Play on Scroll</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">Play audio automatically when Ayah is visible</div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setAutoplayOnScroll(!autoplayOnScroll)}
+                className={`w-12 h-6 rounded-full transition-all relative ${autoplayOnScroll ? 'bg-[var(--accent)]' : 'bg-[var(--panel-border)]'}`}
+              >
+                <motion.div 
+                  animate={{ x: autoplayOnScroll ? 26 : 4 }}
+                  className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-md"
+                />
+              </button>
+            </div>
+
+            {/* Urdu Audio Toggle */}
+            <div className="flex items-center justify-between p-4 bg-[var(--highlight-bg)] rounded-3xl border border-[var(--panel-border)]">
+              <div className="flex items-center gap-3">
+                <div className="text-[var(--accent)]">
+                  <Languages size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold">Urdu Audio Mode</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">Play Urdu translation after Arabic</div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setPlayUrduAudio(!playUrduAudio)}
+                className={`w-12 h-6 rounded-full transition-all relative ${playUrduAudio ? 'bg-[var(--accent)]' : 'bg-[var(--panel-border)]'}`}
+              >
+                <motion.div 
+                  animate={{ x: playUrduAudio ? 26 : 4 }}
                   className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-md"
                 />
               </button>

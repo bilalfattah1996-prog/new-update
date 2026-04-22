@@ -20,10 +20,17 @@ export default function AudioPlayer() {
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(1)
   const [isRepeat, setIsRepeat] = useState(false)
+  const [playingType, setPlayingType] = useState<'arabic' | 'urdu'>('arabic')
+  const { playUrduAudio } = useAppStore()
+
+  useEffect(() => {
+    setPlayingType('arabic')
+  }, [activeAyah])
 
   useEffect(() => {
     if (audioRef.current) {
       if (isPlaying && currentAudioUrl) {
+        // If we were playing Urdu and the URL hasn't changed to Urdu, we might need to reset. But we handle URL changes directly.
         const playPromise = audioRef.current.play();
         if (playPromise !== undefined) {
           playPromise.catch(e => console.log("Playback failed", e));
@@ -32,7 +39,7 @@ export default function AudioPlayer() {
         audioRef.current.pause()
       }
     }
-  }, [isPlaying])
+  }, [isPlaying, currentAudioUrl])
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
@@ -57,6 +64,7 @@ export default function AudioPlayer() {
       const url = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${nextAyah}.mp3`
       setActiveAyah(nextAyah)
       setCurrentAudioUrl(url)
+      setPlayingType('arabic')
       setIsPlaying(true)
       if (audioRef.current) {
         audioRef.current.src = url
@@ -71,6 +79,7 @@ export default function AudioPlayer() {
       const url = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${prevAyah}.mp3`
       setActiveAyah(prevAyah)
       setCurrentAudioUrl(url)
+      setPlayingType('arabic')
       setIsPlaying(true)
       if (audioRef.current) {
         audioRef.current.src = url
@@ -80,11 +89,23 @@ export default function AudioPlayer() {
   }
 
   const handleEnded = () => {
-    if (isRepeat && audioRef.current) {
-      audioRef.current.currentTime = 0
-      audioRef.current.play()
+    if (playingType === 'arabic' && playUrduAudio && activeAyah) {
+      setPlayingType('urdu')
+      const urduUrl = `https://cdn.islamic.network/quran/audio/128/ur.khan/${activeAyah}.mp3`
+      if (audioRef.current) {
+        audioRef.current.src = urduUrl
+        audioRef.current.play().catch(e => console.error(e))
+      }
     } else {
-      playNextAyah()
+      setPlayingType('arabic')
+      if (isRepeat && audioRef.current) {
+        audioRef.current.currentTime = 0
+        const url = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${activeAyah}.mp3`
+        audioRef.current.src = url
+        audioRef.current.play()
+      } else {
+        playNextAyah()
+      }
     }
   }
 

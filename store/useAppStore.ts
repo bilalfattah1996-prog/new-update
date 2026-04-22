@@ -28,6 +28,14 @@ interface AppState {
   toggleBookmark: (ayahNumber: number) => void
   selectedTafseerEdition: string
   setSelectedTafseerEdition: (slug: string) => void
+  autoplayOnScroll: boolean
+  setAutoplayOnScroll: (auto: boolean) => void
+  playUrduAudio: boolean
+  setPlayUrduAudio: (play: boolean) => void
+  isFeedOpen: boolean
+  setIsFeedOpen: (open: boolean) => void
+  isProgressOpen: boolean
+  setIsProgressOpen: (open: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -60,4 +68,14 @@ export const useAppStore = create<AppState>((set) => ({
   })),
   selectedTafseerEdition: 'en-al-jalalayn',
   setSelectedTafseerEdition: (selectedTafseerEdition) => set({ selectedTafseerEdition }),
+  autoplayOnScroll: false,
+  setAutoplayOnScroll: (autoplayOnScroll) => set({ autoplayOnScroll }),
+  playUrduAudio: false,
+  setPlayUrduAudio: (playUrduAudio) => set({ playUrduAudio }),
+  isFeedOpen: false,
+  setIsFeedOpen: (isFeedOpen) => set({ isFeedOpen }),
+  isProgressOpen: false,
+  setIsProgressOpen: (isProgressOpen) => set({ isProgressOpen })
 }))
+
+

@@ -72,7 +72,7 @@ export default function Sidebar() {
           </button>
         </div>
 
-        <div className="p-4 border-b border-[var(--panel-border)]">
+        <div className="p-4 border-b border-[var(--panel-border)] space-y-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
             <input 
@@ -82,6 +82,28 @@ export default function Sidebar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[var(--background)] border border-[var(--panel-border)] rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-[var(--accent)] transition-colors"
             />
+          </div>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => {
+                const { setIsFeedOpen } = useAppStore.getState();
+                setIsFeedOpen(true);
+                if (window.innerWidth < 1024) setSidebarOpen(false);
+              }}
+              className="flex-1 py-2 bg-[var(--highlight-bg)] border border-[var(--panel-border)] rounded-xl text-xs font-bold flex flex-col items-center gap-1 hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all"
+            >
+              <span>📱 Feed Mode</span>
+            </button>
+            <button 
+              onClick={() => {
+                const { setIsProgressOpen } = useAppStore.getState();
+                setIsProgressOpen(true);
+                if (window.innerWidth < 1024) setSidebarOpen(false);
+              }}
+              className="flex-1 py-2 bg-[var(--highlight-bg)] border border-[var(--panel-border)] rounded-xl text-xs font-bold flex flex-col items-center gap-1 hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all"
+            >
+              <span>📊 Progress</span>
+            </button>
           </div>
         </div>
 
